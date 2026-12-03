@@ -1,0 +1,16 @@
+{
+  "name": "ai-use-case-triage",
+  "version": "5.1.0",
+  "description": "Triage proposed uses of AI against published rules, in one offline page. Business and schools rule sets. Rules, not AI.",
+  "license": "MIT",
+  "author": "mleswell-ai",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "check": "python3 scripts/check_page.py",
+    "parity": "python3 scripts/parity_check.py"
+  }
+}

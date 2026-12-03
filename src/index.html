@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Triage a proposed use of AI against published rules: risk tier, sign-off route and conditions with named owners. Business and schools rule sets. Runs entirely in the browser with no AI and no network requests.">
+<title>AI Use-Case Triage</title>
+<style>
+/*@css*/
+</style>
+</head>
+<body>
+<div class="bar edu-only" id="bar"><span id="barT"></span><a href="#result">Result</a></div>
+<div class="bar biz-only" id="bbar"><span id="bbarT"></span><a href="#bresult">Result</a></div>
+
+<header class="band top">
+  <div class="wrap">
+    <div class="ttl">
+      <div>
+        <h1>AI use-case triage</h1>
+        <p class="lede">Check a proposed use of AI against published rules and current UK guidance: get its risk tier, sign-off route and conditions with named owners. The rules decide, not an AI, so every result traces to a rule and its evidence.</p>
+      </div>
+      <div class="switches">
+        <div class="views" role="group" aria-label="Rule set"><span class="lbl" aria-hidden="true">Rules</span><button type="button" data-mode="biz" aria-pressed="true">Business</button><button type="button" data-mode="edu" aria-pressed="false">Schools</button></div>
+        <div class="views edu-only" role="group" aria-label="View"><button type="button" id="v-tri" aria-pressed="true">Triage</button><button type="button" id="v-reg" aria-pressed="false">Register <span id="regN"></span></button></div>
+      </div>
+    </div>
+    <form class="desc tri-view edu-only" id="descForm">
+      <label for="desc">Describe it in a sentence</label>
+      <div class="descrow">
+        <textarea id="desc" rows="2" maxlength="600"></textarea>
+        <button class="btn" type="submit" id="fillBtn">Fill answers</button>
+      </div>
+      <div class="ex" id="ex"></div>
+      <p class="status" id="status" role="status"></p>
+    </form>
+    <div class="desc biz-only" id="bizHead">
+      <form id="bdescForm">
+        <label for="bdesc">Describe your AI idea in a sentence</label>
+        <div class="descrow">
+          <textarea id="bdesc" rows="2" maxlength="600" placeholder="For example: summarise client contracts in Copilot so lawyers can check the key terms"></textarea>
+          <button class="btn" type="submit">Fill answers</button>
+        </div>
+      </form>
+      <div class="ex" id="bizEx"></div>
+      <div class="exrow"><select id="bizCase" class="tsel" aria-label="Load one of the worked examples"></select><span class="note">Rules for a UK professional services firm. The firm, Fictional Services, is fictional; the rules cite real UK law and regulator guidance.</span></div>
+      <p class="status" id="bizStatus" role="status"></p>
+    </div>
+  </div>
+</header>
+
+<main class="band biz-only" id="bizView">
+  <div class="wrap main">
+    <form id="bf" novalidate aria-label="Business triage questions"><div id="bqs"></div></form>
+    <aside class="side" id="bresult">
+      <div class="hang" aria-live="polite">
+        <div class="string" aria-hidden="true"></div>
+        <div class="tag" id="bcard">
+          <div class="hole" aria-hidden="true"></div>
+          <div class="thd"><span id="buc">Untitled idea</span><span class="ref" id="bref"></span></div>
+          <div class="tier"><div class="n" id="btn"></div><div class="t" id="btt"></div><div class="d" id="btd"></div></div>
+          <div class="next" id="bnext"></div>
+          <p class="prog" id="bprog"></p>
+          <div class="scale" id="bscale"></div>
+        </div>
+      </div>
+      <p class="exp" id="bexp"></p>
+      <div class="act"><button class="btn" type="button" id="bcopyreq">Copy approval request</button><button class="btn ghost" type="button" id="breset">Start your own</button></div>
+      <p class="msg" id="bmsg" role="status"></p>
+      <div class="tabs" role="tablist" id="btabs">
+        <button class="tab" role="tab" id="btab-why" aria-controls="bp-why" type="button">Why <span class="c" id="bc-why"></span></button>
+        <button class="tab" role="tab" id="btab-ctl" aria-controls="bp-ctl" type="button">Conditions <span class="c" id="bc-ctl"></span></button>
+        <button class="tab" role="tab" id="btab-fix" aria-controls="bp-fix" type="button">Redesign <span class="c" id="bc-fix"></span></button>
+        <button class="tab" role="tab" id="btab-req" aria-controls="bp-req" type="button">Approval request</button>
+      </div>
+      <div class="pane" id="bp-why" role="tabpanel" aria-labelledby="btab-why"><ul class="list" id="bwhy"></ul></div>
+      <div class="pane" id="bp-ctl" role="tabpanel" aria-labelledby="btab-ctl" hidden><ul class="list" id="bctl"></ul></div>
+      <div class="pane" id="bp-fix" role="tabpanel" aria-labelledby="btab-fix" hidden><p class="note">Single changes that would lower the tier, each tested against the rules. “Not sure” is never suggested: guessing an answer is not a redesign.</p><ul class="list" id="bfix"></ul></div>
+      <div class="pane" id="bp-req" role="tabpanel" aria-labelledby="btab-req" hidden>
+        <p class="note">Ready to paste into an email to the approvers: the result, the reasons, each condition with its owner and due date, and the answers given.</p>
+        <pre id="breq"></pre>
+        <div class="row"><button class="btn sm" type="button" data-bcopy="breq">Copy</button><button class="btn sm ghost" type="button" id="bdl">Download .txt</button><button class="btn sm ghost" type="button" id="bshare">Copy share link</button></div>
+        <details class="cond" style="margin-top:10px"><summary>Register row (CSV)</summary><pre id="bregcsv"></pre><div class="row"><button class="btn sm ghost" type="button" data-bcopy="bregcsv">Copy row</button></div></details>
+        <details class="cond"><summary>Full result (JSON)</summary><pre id="bjson"></pre></details>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<main class="band tri-view edu-only" id="triView">
+  <div class="wrap main">
+    <form id="f" novalidate aria-label="Triage questions">
+      <p class="sect">Risk</p>
+      <div id="qs"></div>
+      <p class="sect v">Value</p>
+      <p class="note">The programme's prioritisation rubric: once a use case passes the safety gate, score time saved, reach, benefit and ease from 1 to 3.</p>
+      <div id="vq"></div>
+      <div class="nums">
+        <label>People who would use it<input type="number" inputmode="numeric" min="0" step="1" id="n-people"></label>
+        <label>Minutes saved per person a week<input type="number" inputmode="numeric" min="0" step="1" id="n-saved"></label>
+        <label>Minutes of checking and rework a week<input type="number" inputmode="numeric" min="0" step="1" id="n-check"></label>
+      </div>
+      <p class="hint" id="netHint"></p>
+    </form>
+    <aside class="side" id="result">
+      <div class="hang" aria-live="polite">
+        <div class="string" aria-hidden="true"></div>
+        <div class="tag" id="card">
+          <div class="hole" aria-hidden="true"></div>
+          <div class="thd"><span id="uc">Untitled use case</span><span class="ref" id="ref"></span></div>
+          <div class="tier"><div class="n" id="tn"></div><div class="t" id="tt"></div><div class="d" id="td"></div></div>
+          <div class="meters" id="meters"></div>
+          <div class="val" id="val"></div>
+          <div class="route" id="route"></div>
+          <div class="scale" id="scale"></div>
+        </div>
+      </div>
+      <div class="act"><button class="btn" type="button" id="addReg">Add to register</button><button class="btn ghost" type="button" id="reset">Start again</button></div>
+      <p class="msg" id="regMsg" role="status"></p>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="pane" id="p-why" role="tabpanel"><ul class="list" id="why"></ul></div>
+      <div class="pane" id="p-ctl" role="tabpanel" hidden><ul class="list" id="ctl"></ul></div>
+      <div class="pane" id="p-fix" role="tabpanel" hidden><ul class="list" id="fix"></ul></div>
+      <div class="pane" id="p-com" role="tabpanel" hidden><div id="comms"></div></div>
+      <div class="pane" id="p-rec" role="tabpanel" hidden>
+        <div class="subsw" role="group" aria-label="Record type"><button type="button" data-rec="appr" aria-pressed="true">Approval record</button><button type="button" data-rec="atrs" aria-pressed="false">Transparency record</button></div>
+        <pre id="record"></pre>
+        <div class="row"><button class="btn sm" type="button" data-copy="record">Copy</button><button class="btn sm ghost" type="button" id="dlRec">Download .txt</button></div>
+        <p class="msg" id="msg" role="status"></p>
+        <p class="note" id="recNote"></p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<main class="band reg edu-only" id="regView" hidden>
+  <div class="wrap">
+    <h2 class="sr">AI use register</h2>
+    <p class="find" id="find"></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="charts">
+      <div class="matrix"><h3>Risk and value <small id="mxNote"></small></h3><div id="matrix"></div><div class="legend" id="mxLeg"></div></div>
+      <div><h3>Pipeline</h3><div id="pipe"></div><h3 style="margin-top:22px">Who holds the open set-up conditions</h3><div id="owners"></div></div>
+    </div>
+    <div class="regtools"><span class="store" id="store"></span>
+      <div class="row" style="margin:0"><button class="btn sm ghost" type="button" id="seed">Add worked examples</button><button class="btn sm ghost" type="button" data-copy="csv">Copy as CSV</button><button class="btn sm ghost" type="button" id="dlCsv">Download CSV</button><button class="btn sm ghost" type="button" id="backup">Back up</button><label class="btn sm ghost">Restore or merge<input type="file" id="restore" accept=".json,application/json"></label></div></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Use case</th><th>Tier</th><th>Value</th><th>Stage and gates</th><th>Set-up conditions</th><th>Pilot and review evidence</th><th>Review</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <pre id="csv" class="sr"></pre>
+    <p class="msg" id="regMsg2" role="status"></p>
+  </div>
+</main>
+
+<section class="band meth biz-only">
+  <div class="wrap mgrid">
+    <div>
+      <h2>How the business rules work</h2>
+      <p id="bHow"></p>
+      <p>Each rule states its evidence and how strongly that evidence supports it (strong, moderate, weak or a labelled judgement call). Highest-risk-wins is a cautious judgement call: Cox (2008) shows coarse risk scores can mislead, but does not test highest against average.</p>
+      <p>The 42 worked examples were reviewed before publication and are tested on every change. The rules are also implemented in Python, and a parity check runs thousands of generated answer sets through both versions and requires identical results.</p>
+      <p>The questions are plain-English: the client, personal and special category questions in the rules are answered by the information question, and follow-up questions appear only when they matter. An unanswered question counts as Not sure, and the result is marked provisional. The describe box uses keyword rules on this page, not AI: it shows the words it matched, and it never marks client, personal or special category data as absent just because the sentence does not mention them.</p>
+    </div>
+    <div>
+      <h2>Tiers</h2>
+      <ul class="list" id="bTiers"></ul>
+      <h3 style="margin-top:20px">Limits</h3>
+      <p class="note">Fictional Services and every test case are synthetic. The rules structure a decision; they are not legal advice, and the Data Protection Officer confirms the lawful basis and DPIA outcome. The ICO’s automated decision-making guidance under the Data (Use and Access) Act 2025 is still in draft, and its call for evidence on agentic AI (October 2026) may change how autonomy is treated. EU AI Act duties for high-risk systems listed in Annex III, including employment, apply from 2 December 2027 to firms serving the EU. The rules have not yet been compared with a Data Protection Officer’s independent judgement on real cases. <span id="bVer"></span></p>
+    </div>
+  </div>
+  <div class="wrap" style="margin-top:28px"><h2>Every rule and its evidence</h2><div class="scroll"><table class="stack" id="bRules"></table></div></div>
+  <div class="wrap" style="margin-top:28px"><h2>Sources</h2><ol class="src" id="bSrc"></ol></div>
+</section>
+
+<section class="band meth edu-only">
+  <div class="wrap mgrid">
+    <div>
+      <h2>How the rules work</h2>
+      <p>Seven dimensions are scored 0 to 4. The highest score sets the tier (2 is Conditional, 3 or 4 is Assured), not the average, so a low score cannot offset a severe one. This is a cautious judgement call: Cox (2008) shows coarse risk scores can mislead, but does not test highest against average. Three or more moderate scores together also make it Assured. Floors apply where guidance draws a clear line, and only named hard stops make a design Not permitted. A "Not sure" answer is scored as the higher-risk option until confirmed. A specialist product earns a low tool score only when the supplier has evidenced every check that applies to its audience.</p>
+      <p>Value is scored separately, so a valuable idea never buys its way past a safety rule. Use cases that pass the safety gate are placed on a risk and value matrix, then move through five gates: safety, set-up, pilot, scale and review. A pilot passes only if quality is no worse and at least 60% of pilot cases show a net time benefit after checking.</p>
+      <p>The describe box uses keyword rules that run on this page: nothing is sent anywhere and no AI is involved. Each filled answer shows the words it matched, and anything not matched keeps a cautious default and is marked for checking.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Dimension</th><th>Raised by</th><th>Basis</th></tr></thead><tbody id="rubric"></tbody></table></div>
+    </div>
+    <div>
+      <h2>Tiers</h2>
+      <ul class="list" id="tiers"></ul>
+      <h3 style="margin-top:20px">Limits</h3>
+      <p class="note" id="limits"></p>
+    </div>
+  </div>
+  <div class="wrap" style="margin-top:28px">
+    <h2>Where this sits in recognised frameworks</h2>
+    <div class="scroll"><table class="stack" id="xwalk"></table></div>
+    <p class="note" id="xnote" style="margin-top:8px"></p>
+  </div>
+  <div class="wrap" style="margin-top:28px"><h2>Sources</h2><ol class="src" id="src"></ol></div>
+</section>
+
+<script>
+/*@js*/
+</script>
+</body>
+</html>

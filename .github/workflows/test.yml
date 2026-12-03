@@ -1,0 +1,22 @@
+name: Tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests (40 approved cases, engine properties, schools rules)
+        run: node --test
+      - name: Parity check against the Python implementation
+        run: python3 scripts/parity_check.py 20000
+      - name: The committed page matches the source
+        run: |
+          cp docs/index.html /tmp/committed.html
+          node scripts/build.mjs
+          cmp docs/index.html /tmp/committed.html
